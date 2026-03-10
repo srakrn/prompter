@@ -12,7 +12,12 @@ current_state = {
     'fontSize': 48,
     'color': '#ffffff',
     'flipH': False,
-    'flipV': False
+    'flipV': False,
+    'bgColor': '#000000',
+    'margin': 0,
+    'lineIndicatorEnabled': False,
+    'lineIndicatorHeight': 60,
+    'lineIndicatorY': 50,
 }
 
 @app.route('/')
@@ -49,11 +54,21 @@ def handle_style_update(data):
     current_state['color'] = data.get('color', current_state['color'])
     current_state['flipH'] = data.get('flipH', current_state['flipH'])
     current_state['flipV'] = data.get('flipV', current_state['flipV'])
+    current_state['bgColor'] = data.get('bgColor', current_state['bgColor'])
+    current_state['margin'] = data.get('margin', current_state['margin'])
+    current_state['lineIndicatorEnabled'] = data.get('lineIndicatorEnabled', current_state['lineIndicatorEnabled'])
+    current_state['lineIndicatorHeight'] = data.get('lineIndicatorHeight', current_state['lineIndicatorHeight'])
+    current_state['lineIndicatorY'] = data.get('lineIndicatorY', current_state['lineIndicatorY'])
     emit('style_update', {
         'fontSize': current_state['fontSize'],
         'color': current_state['color'],
         'flipH': current_state['flipH'],
-        'flipV': current_state['flipV']
+        'flipV': current_state['flipV'],
+        'bgColor': current_state['bgColor'],
+        'margin': current_state['margin'],
+        'lineIndicatorEnabled': current_state['lineIndicatorEnabled'],
+        'lineIndicatorHeight': current_state['lineIndicatorHeight'],
+        'lineIndicatorY': current_state['lineIndicatorY'],
     }, broadcast=True)
 
 if __name__ == '__main__':

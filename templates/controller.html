@@ -257,6 +257,34 @@
                 <label for="flipV">Flip Vertical:</label>
                 <input type="checkbox" id="flipV">
             </div>
+
+            <div class="control-row">
+                <label for="bgColorPicker">Background Color:</label>
+                <input type="color" id="bgColorPicker" value="#000000">
+            </div>
+
+            <div class="control-row">
+                <label for="margin">L/R Margin:</label>
+                <input type="range" id="margin" min="0" max="300" value="0">
+                <span class="value-display" id="marginValue">0px</span>
+            </div>
+
+            <div class="control-row">
+                <label for="lineIndicatorEnabled">Line Indicator:</label>
+                <input type="checkbox" id="lineIndicatorEnabled">
+            </div>
+
+            <div class="control-row" id="lineIndicatorHeightRow" style="opacity:0.3;pointer-events:none;">
+                <label for="lineIndicatorHeight">Indicator Height:</label>
+                <input type="range" id="lineIndicatorHeight" min="4" max="400" value="60">
+                <span class="value-display" id="lineIndicatorHeightValue">60px</span>
+            </div>
+
+            <div class="control-row" id="lineIndicatorYRow" style="opacity:0.3;pointer-events:none;">
+                <label for="lineIndicatorY">Indicator Y Pos:</label>
+                <input type="range" id="lineIndicatorY" min="0" max="100" value="50">
+                <span class="value-display" id="lineIndicatorYValue">50%</span>
+            </div>
         </div>
     </div>
     
@@ -278,7 +306,8 @@
         
         // Track current scroll percentage
         let currentScrollPercent = 0;
-        let scrollSpeed = 10; // 1-50, higher = faster scroll
+        let scrollSpeed = parseInt(scrollSpeedSlider.value); // derive from slider's initial value
+        scrollSpeedValue.textContent = scrollSpeed;
         
         // Connection status
         socket.on('connect', () => {
@@ -300,6 +329,16 @@
             colorPicker.value = state.color || '#ffffff';
             flipH.checked = state.flipH || false;
             flipV.checked = state.flipV || false;
+
+            bgColorPicker.value = state.bgColor || '#000000';
+            marginSlider.value = state.margin || 0;
+            marginValue.textContent = (state.margin || 0) + 'px';
+            lineIndicatorEnabled.checked = state.lineIndicatorEnabled || false;
+            lineIndicatorHeight.value = state.lineIndicatorHeight || 60;
+            lineIndicatorHeightValue.textContent = (state.lineIndicatorHeight || 60) + 'px';
+            lineIndicatorY.value = state.lineIndicatorY !== undefined ? state.lineIndicatorY : 50;
+            lineIndicatorYValue.textContent = (state.lineIndicatorY !== undefined ? state.lineIndicatorY : 50) + '%';
+            updateLineIndicatorRowState(state.lineIndicatorEnabled || false);
             
             // Apply scroll position
             if (state.scroll !== undefined && state.scroll !== null) {
@@ -383,6 +422,51 @@
         
         flipV.addEventListener('change', () => {
             socket.emit('style_update', { flipV: flipV.checked });
+        });
+
+        // Background color
+        const bgColorPicker = document.getElementById('bgColorPicker');
+        bgColorPicker.addEventListener('input', () => {
+            socket.emit('style_update', { bgColor: bgColorPicker.value });
+        });
+
+        // Left/right margin
+        const marginSlider = document.getElementById('margin');
+        const marginValue = document.getElementById('marginValue');
+        marginSlider.addEventListener('input', () => {
+            marginValue.textContent = marginSlider.value + 'px';
+            socket.emit('style_update', { margin: parseInt(marginSlider.value) });
+        });
+
+        // Line indicator controls
+        const lineIndicatorEnabled = document.getElementById('lineIndicatorEnabled');
+        const lineIndicatorHeight = document.getElementById('lineIndicatorHeight');
+        const lineIndicatorHeightValue = document.getElementById('lineIndicatorHeightValue');
+        const lineIndicatorY = document.getElementById('lineIndicatorY');
+        const lineIndicatorYValue = document.getElementById('lineIndicatorYValue');
+        const lineIndicatorHeightRow = document.getElementById('lineIndicatorHeightRow');
+        const lineIndicatorYRow = document.getElementById('lineIndicatorYRow');
+
+        function updateLineIndicatorRowState(enabled) {
+            lineIndicatorHeightRow.style.opacity = enabled ? '1' : '0.3';
+            lineIndicatorHeightRow.style.pointerEvents = enabled ? 'auto' : 'none';
+            lineIndicatorYRow.style.opacity = enabled ? '1' : '0.3';
+            lineIndicatorYRow.style.pointerEvents = enabled ? 'auto' : 'none';
+        }
+
+        lineIndicatorEnabled.addEventListener('change', () => {
+            updateLineIndicatorRowState(lineIndicatorEnabled.checked);
+            socket.emit('style_update', { lineIndicatorEnabled: lineIndicatorEnabled.checked });
+        });
+
+        lineIndicatorHeight.addEventListener('input', () => {
+            lineIndicatorHeightValue.textContent = lineIndicatorHeight.value + 'px';
+            socket.emit('style_update', { lineIndicatorHeight: parseInt(lineIndicatorHeight.value) });
+        });
+
+        lineIndicatorY.addEventListener('input', () => {
+            lineIndicatorYValue.textContent = lineIndicatorY.value + '%';
+            socket.emit('style_update', { lineIndicatorY: parseInt(lineIndicatorY.value) });
         });
     </script>
 </body>

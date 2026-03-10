@@ -30,6 +30,19 @@
             overflow: hidden;
             display: flex;
             flex-direction: column;
+            position: relative;
+        }
+
+        #lineIndicator {
+            display: none;
+            position: absolute;
+            left: 0;
+            right: 0;
+            width: 100%;
+            background: rgba(255, 255, 255, 0.25);
+            pointer-events: none;
+            z-index: 100;
+            /* height and top set by JS */
         }
         
         #textDisplay {
@@ -78,12 +91,18 @@
         :-webkit-full-screen #displayContainer {
             padding: 40px;
         }
+
+        /* Transition for line indicator movement */
+        #lineIndicator {
+            transition: top 0.1s linear, height 0.1s linear;
+        }
     </style>
 </head>
 <body>
     <div id="connectionStatus" class="connection-status disconnected">Disconnected</div>
     
     <div id="displayContainer">
+        <div id="lineIndicator"></div>
         <div id="textDisplay"></div>
     </div>
     
@@ -99,6 +118,13 @@
         let currentColor = '#ffffff';
         let flipH = false;
         let flipV = false;
+        let currentBgColor = '#000000';
+        let currentMargin = 0;
+        let currentLineIndicatorEnabled = false;
+        let currentLineIndicatorHeight = 60;
+        let currentLineIndicatorY = 50;
+
+        const lineIndicator = document.getElementById('lineIndicator');
         
         // Connection status
         socket.on('connect', () => {
@@ -116,6 +142,7 @@
             updateText(state.text || '');
             updateStyle(state);
             updateScroll(state.scroll || 0);
+            applyLineIndicator();
         });
         
         // Text update handler
@@ -152,8 +179,26 @@
             if (style.flipV !== undefined) {
                 flipV = style.flipV;
             }
-            
+            if (style.bgColor !== undefined) {
+                currentBgColor = style.bgColor;
+            }
+            if (style.margin !== undefined) {
+                currentMargin = style.margin;
+            }
+            if (style.lineIndicatorEnabled !== undefined) {
+                currentLineIndicatorEnabled = style.lineIndicatorEnabled;
+            }
+            if (style.lineIndicatorHeight !== undefined) {
+                currentLineIndicatorHeight = style.lineIndicatorHeight;
+            }
+            if (style.lineIndicatorY !== undefined) {
+                currentLineIndicatorY = style.lineIndicatorY;
+            }
+
             applyStyles();
+            applyLineIndicator();
+            // Re-apply scroll since flipV affects scroll direction
+            applyScroll();
         }
         
         function updateScroll(scrollPercent) {
@@ -165,6 +210,13 @@
             // Apply font size and color
             textDisplay.style.fontSize = currentFontSize + 'px';
             textDisplay.style.color = currentColor;
+
+            // Apply background color
+            document.body.style.background = currentBgColor;
+
+            // Apply left/right margin
+            displayContainer.style.paddingLeft = currentMargin + 'px';
+            displayContainer.style.paddingRight = currentMargin + 'px';
             
             // Apply flip transforms
             let transform = '';
@@ -175,6 +227,22 @@
                 transform += 'scaleY(-1) ';
             }
             textDisplay.style.transform = transform.trim();
+        }
+
+        function applyLineIndicator() {
+            if (currentLineIndicatorEnabled) {
+                lineIndicator.style.display = 'block';
+                lineIndicator.style.height = currentLineIndicatorHeight + 'px';
+                // Y% is percentage of container height, centered on that point.
+                // When vertically flipped, mirror the Y position so the indicator
+                // stays visually consistent with the flipped text.
+                const effectiveY = flipV ? (100 - currentLineIndicatorY) : currentLineIndicatorY;
+                const containerHeight = displayContainer.clientHeight;
+                const top = (effectiveY / 100) * containerHeight - currentLineIndicatorHeight / 2;
+                lineIndicator.style.top = top + 'px';
+            } else {
+                lineIndicator.style.display = 'none';
+            }
         }
         
         function applyScroll() {
@@ -190,15 +258,18 @@
             
             // Calculate max scrollable amount
             const maxScroll = textHeight - containerHeight;
-            const scrollAmount = (currentScroll / 100) * maxScroll;
+            // When vertically flipped, invert scroll direction so 0% = top visually
+            const effectiveScroll = flipV ? (100 - currentScroll) : currentScroll;
+            const scrollAmount = (effectiveScroll / 100) * maxScroll;
             
             // Apply negative margin to simulate scrolling
             textDisplay.style.marginTop = '-' + scrollAmount + 'px';
         }
         
-        // Reapply scroll on window resize
+        // Reapply scroll and line indicator on window resize
         window.addEventListener('resize', () => {
             applyScroll();
+            applyLineIndicator();
         });
         
         // Enable double-tap to toggle fullscreen on mobile

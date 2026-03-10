@@ -6,6 +6,9 @@
 - Display interface at /display with flipped text rendering
 - Real-time WebSocket sync between controller and display
 - Docker containerization ready
+- Display background colour control
+- Left/right margin control (shared value)
+- Current line indicator (white rectangle, toggleable, adjustable height + y-position)
 
 ## What's Left to Build
 
@@ -34,6 +37,11 @@
 - [x] Test locally with controller and display
 - [x] Verify real-time sync works
 - [ ] Test on mobile device (phone as display)
+
+### Phase 5: Display Enhancements ✅ COMPLETE
+- [x] Background colour picker (synced to display)
+- [x] Left/right margin slider (0–300px, shared value)
+- [x] Line indicator: enable toggle, height slider (4–400px), y-position slider (0–100%)
 
 ## Current Status
 **IMPLEMENTATION COMPLETE** - Application tested and working
