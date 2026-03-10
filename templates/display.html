@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Remote Prompter - Display</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.2/socket.io.min.js"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        
+        html, body {
+            height: 100%;
+            overflow: hidden;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #000;
+            color: #fff;
+        }
+        
+        #displayContainer {
+            width: 100%;
+            height: 100%;
+            padding: 20px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        #textDisplay {
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            line-height: 1.4;
+            transform-origin: center center;
+            flex-shrink: 0;
+            /* Smooth scrolling transition */
+            transition: margin-top 0.05s linear;
+        }
+        
+        .connection-status {
+            position: fixed;
+            top: 10px;
+            right: 10px;
+            padding: 5px 10px;
+            border-radius: 10px;
+            font-size: 12px;
+            opacity: 0.7;
+        }
+        
+        .connected {
+            background: #00ff88;
+            color: #000;
+        }
+        
+        .disconnected {
+            background: #ff4444;
+            color: #fff;
+        }
+        
+        /* Prevent text selection on display */
+        #textDisplay {
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+            user-select: none;
+        }
+        
+        /* Fullscreen handling */
+        :fullscreen #displayContainer {
+            padding: 40px;
+        }
+        
+        :-webkit-full-screen #displayContainer {
+            padding: 40px;
+        }
+    </style>
+</head>
+<body>
+    <div id="connectionStatus" class="connection-status disconnected">Disconnected</div>
+    
+    <div id="displayContainer">
+        <div id="textDisplay"></div>
+    </div>
+    
+    <script>
+        const socket = io();
+        
+        const textDisplay = document.getElementById('textDisplay');
+        const displayContainer = document.getElementById('displayContainer');
+        const connectionStatus = document.getElementById('connectionStatus');
+        
+        let currentScroll = 0;
+        let currentFontSize = 48;
+        let currentColor = '#ffffff';
+        let flipH = false;
+        let flipV = false;
+        
+        // Connection status
+        socket.on('connect', () => {
+            connectionStatus.textContent = 'Connected';
+            connectionStatus.className = 'connection-status connected';
+        });
+        
+        socket.on('disconnect', () => {
+            connectionStatus.textContent = 'Disconnected';
+            connectionStatus.className = 'connection-status disconnected';
+        });
+        
+        // Receive full state on connection
+        socket.on('state_update', (state) => {
+            updateText(state.text || '');
+            updateStyle(state);
+            updateScroll(state.scroll || 0);
+        });
+        
+        // Text update handler
+        socket.on('text_update', (data) => {
+            updateText(data.text);
+        });
+        
+        // Style update handler
+        socket.on('style_update', (data) => {
+            updateStyle(data);
+        });
+        
+        // Scroll update handler
+        socket.on('scroll_update', (data) => {
+            updateScroll(data.scroll);
+        });
+        
+        function updateText(text) {
+            textDisplay.textContent = text;
+            // Reapply scroll after text changes (to maintain position)
+            requestAnimationFrame(() => applyScroll());
+        }
+        
+        function updateStyle(style) {
+            if (style.fontSize !== undefined) {
+                currentFontSize = style.fontSize;
+            }
+            if (style.color !== undefined) {
+                currentColor = style.color;
+            }
+            if (style.flipH !== undefined) {
+                flipH = style.flipH;
+            }
+            if (style.flipV !== undefined) {
+                flipV = style.flipV;
+            }
+            
+            applyStyles();
+        }
+        
+        function updateScroll(scrollPercent) {
+            currentScroll = scrollPercent;
+            applyScroll();
+        }
+        
+        function applyStyles() {
+            // Apply font size and color
+            textDisplay.style.fontSize = currentFontSize + 'px';
+            textDisplay.style.color = currentColor;
+            
+            // Apply flip transforms
+            let transform = '';
+            if (flipH) {
+                transform += 'scaleX(-1) ';
+            }
+            if (flipV) {
+                transform += 'scaleY(-1) ';
+            }
+            textDisplay.style.transform = transform.trim();
+        }
+        
+        function applyScroll() {
+            // Calculate scroll position based on container height and text content
+            const containerHeight = displayContainer.clientHeight;
+            const textHeight = textDisplay.scrollHeight;
+            
+            if (textHeight <= containerHeight) {
+                // Text fits in container, no scrolling needed
+                textDisplay.style.marginTop = '0';
+                return;
+            }
+            
+            // Calculate max scrollable amount
+            const maxScroll = textHeight - containerHeight;
+            const scrollAmount = (currentScroll / 100) * maxScroll;
+            
+            // Apply negative margin to simulate scrolling
+            textDisplay.style.marginTop = '-' + scrollAmount + 'px';
+        }
+        
+        // Reapply scroll on window resize
+        window.addEventListener('resize', () => {
+            applyScroll();
+        });
+        
+        // Enable double-tap to toggle fullscreen on mobile
+        let lastTap = 0;
+        document.addEventListener('touchend', (e) => {
+            const currentTime = new Date().getTime();
+            const tapLength = currentTime - lastTap;
+            if (tapLength < 300 && tapLength > 0) {
+                if (document.fullscreenElement) {
+                    document.exitFullscreen();
+                } else {
+                    document.documentElement.requestFullscreen();
+                }
+            }
+            lastTap = currentTime;
+        });
+    </script>
+</body>
+</html>

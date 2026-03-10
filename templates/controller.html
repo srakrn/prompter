@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Remote Prompter - Controller</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.2/socket.io.min.js"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #1a1a2e;
+            color: #eee;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            position: relative;
+        }
+        
+        h1 {
+            text-align: center;
+            margin-bottom: 20px;
+            font-size: 1.5rem;
+            color: #00d9ff;
+        }
+        
+        .text-section {
+            margin-bottom: 20px;
+        }
+        
+        .text-section label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: #aaa;
+        }
+        
+        #textInput {
+            width: 100%;
+            min-height: 150px;
+            padding: 15px;
+            border: 2px solid #333;
+            border-radius: 8px;
+            background: #16213e;
+            color: #eee;
+            font-size: 16px;
+            font-family: inherit;
+            resize: vertical;
+        }
+        
+        #textInput:focus {
+            outline: none;
+            border-color: #00d9ff;
+        }
+        
+        /* Scrollable area - invisible text */
+        .preview-section {
+            margin-bottom: 20px;
+            position: relative;
+        }
+        
+        .preview-section label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: #aaa;
+        }
+        
+        #scrollContainer {
+            width: 100%;
+            height: 300px;
+            border: 2px solid #333;
+            border-radius: 8px;
+            background: #0a0a15;
+            overflow-y: auto;
+            overflow-x: hidden;
+            cursor: grab;
+            -webkit-overflow-scrolling: touch;
+        }
+        
+        #scrollContainer:active {
+            cursor: grabbing;
+        }
+        
+        /* Invisible text - just for scroll calculation */
+        #scrollPreview {
+            padding: 15px;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            line-height: 1.4;
+            font-size: 120px;
+            min-height: 200%;
+            color: transparent;
+            -webkit-text-fill-color: transparent;
+            user-select: none;
+        }
+        
+        /* Scroll percentage overlay - fixed position in container */
+        #scrollOverlay {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 72px;
+            font-weight: bold;
+            color: #00d9ff;
+            opacity: 0.3;
+            pointer-events: none;
+            text-shadow: 0 0 10px rgba(0, 217, 255, 0.5);
+            z-index: 10;
+        }
+        
+        .controls {
+            background: #16213e;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+        
+        .control-row {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+        
+        .control-row:last-child {
+            margin-bottom: 0;
+        }
+        
+        .control-row label {
+            min-width: 140px;
+            color: #aaa;
+        }
+        
+        .control-row input[type="range"] {
+            flex: 1;
+            height: 8px;
+            -webkit-appearance: none;
+            background: #333;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        
+        .control-row input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 20px;
+            height: 20px;
+            background: #00d9ff;
+            border-radius: 50%;
+            cursor: pointer;
+        }
+        
+        .control-row input[type="color"] {
+            width: 50px;
+            height: 40px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            background: transparent;
+        }
+        
+        .control-row input[type="checkbox"] {
+            width: 24px;
+            height: 24px;
+            cursor: pointer;
+            accent-color: #00d9ff;
+        }
+        
+        .value-display {
+            min-width: 50px;
+            text-align: right;
+            color: #00d9ff;
+            font-weight: bold;
+        }
+        
+        .connection-status {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: 500;
+        }
+        
+        .connected {
+            background: #00ff88;
+            color: #000;
+        }
+        
+        .disconnected {
+            background: #ff4444;
+            color: #fff;
+        }
+        
+        .hint {
+            font-size: 12px;
+            color: #666;
+            margin-top: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div id="connectionStatus" class="connection-status disconnected">Disconnected</div>
+    
+    <div class="container">
+        <h1>📱 Remote Prompter Controller</h1>
+        
+        <div class="text-section">
+            <label for="textInput">Teleprompter Text</label>
+            <textarea id="textInput" placeholder="Paste your script here..."></textarea>
+        </div>
+        
+        <div class="preview-section">
+            <label>Scroll Area (use touchpad to scroll)</label>
+            <div id="scrollContainer">
+                <div id="scrollPreview"></div>
+            </div>
+            <div id="scrollOverlay">0%</div>
+            <div class="hint">Scroll here with your touchpad - display will sync</div>
+        </div>
+        
+        <div class="controls">
+            <div class="control-row">
+                <label for="fontSize">Font Size:</label>
+                <input type="range" id="fontSize" min="16" max="120" value="48">
+                <span class="value-display" id="fontSizeValue">48px</span>
+            </div>
+            
+            <div class="control-row">
+                <label for="scrollSpeed">Scroll Speed:</label>
+                <input type="range" id="scrollSpeed" min="1" max="200" value="50">
+                <span class="value-display" id="scrollSpeedValue">10</span>
+            </div>
+            
+            <div class="control-row">
+                <label for="colorPicker">Text Color:</label>
+                <input type="color" id="colorPicker" value="#ffffff">
+            </div>
+            
+            <div class="control-row">
+                <label for="flipH">Flip Horizontal:</label>
+                <input type="checkbox" id="flipH">
+            </div>
+            
+            <div class="control-row">
+                <label for="flipV">Flip Vertical:</label>
+                <input type="checkbox" id="flipV">
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        const socket = io();
+        
+        const textInput = document.getElementById('textInput');
+        const scrollContainer = document.getElementById('scrollContainer');
+        const scrollPreview = document.getElementById('scrollPreview');
+        const scrollOverlay = document.getElementById('scrollOverlay');
+        const fontSizeSlider = document.getElementById('fontSize');
+        const fontSizeValue = document.getElementById('fontSizeValue');
+        const scrollSpeedSlider = document.getElementById('scrollSpeed');
+        const scrollSpeedValue = document.getElementById('scrollSpeedValue');
+        const colorPicker = document.getElementById('colorPicker');
+        const flipH = document.getElementById('flipH');
+        const flipV = document.getElementById('flipV');
+        const connectionStatus = document.getElementById('connectionStatus');
+        
+        // Track current scroll percentage
+        let currentScrollPercent = 0;
+        let scrollSpeed = 10; // 1-50, higher = faster scroll
+        
+        // Connection status
+        socket.on('connect', () => {
+            connectionStatus.textContent = 'Connected';
+            connectionStatus.className = 'connection-status connected';
+        });
+        
+        socket.on('disconnect', () => {
+            connectionStatus.textContent = 'Disconnected';
+            connectionStatus.className = 'connection-status disconnected';
+        });
+        
+        // Receive state updates from server (when joining)
+        socket.on('state_update', (state) => {
+            textInput.value = state.text || '';
+            scrollPreview.textContent = state.text || '';
+            fontSizeSlider.value = state.fontSize || 48;
+            fontSizeValue.textContent = (state.fontSize || 48) + 'px';
+            colorPicker.value = state.color || '#ffffff';
+            flipH.checked = state.flipH || false;
+            flipV.checked = state.flipV || false;
+            
+            // Apply scroll position
+            if (state.scroll !== undefined && state.scroll !== null) {
+                currentScrollPercent = state.scroll;
+                applyScroll(currentScrollPercent);
+            }
+            
+            scrollOverlay.textContent = Math.round(currentScrollPercent) + '%';
+        });
+        
+        // Text input handler - update both textarea and preview
+        let textDebounce = null;
+        textInput.addEventListener('input', () => {
+            scrollPreview.textContent = textInput.value;
+            clearTimeout(textDebounce);
+            textDebounce = setTimeout(() => {
+                socket.emit('text_update', { text: textInput.value });
+            }, 100);
+        });
+        
+        // Function to calculate and emit scroll position
+        function updateScrollPosition() {
+            const scrollHeight = scrollContainer.scrollHeight - scrollContainer.clientHeight;
+            if (scrollHeight <= 0) {
+                currentScrollPercent = 0;
+            } else {
+                currentScrollPercent = (scrollContainer.scrollTop / scrollHeight) * 100;
+            }
+            currentScrollPercent = Math.max(0, Math.min(100, currentScrollPercent));
+            scrollOverlay.textContent = Math.round(currentScrollPercent) + '%';
+            
+            // Emit scroll update
+            socket.emit('scroll_update', { scroll: currentScrollPercent });
+        }
+        
+        // Native scroll event (for trackpad/mouse wheel)
+        scrollContainer.addEventListener('scroll', () => {
+            updateScrollPosition();
+        });
+        
+        // Also handle wheel event for better touchpad support
+        scrollContainer.addEventListener('wheel', (e) => {
+            e.preventDefault();
+            // Speed: 1 = slowest (0.2x), 50 = fastest (5x)
+            const speedFactor = scrollSpeed / 5; // 0.1 to 5
+            const delta = (e.deltaY || e.detail || e.wheelDelta) * speedFactor;
+            scrollContainer.scrollTop += delta;
+            updateScrollPosition();
+        }, { passive: false });
+        
+        // Apply scroll position to preview container
+        function applyScroll(percent) {
+            const scrollHeight = scrollContainer.scrollHeight - scrollContainer.clientHeight;
+            if (scrollHeight > 0) {
+                scrollContainer.scrollTop = (percent / 100) * scrollHeight;
+            }
+        }
+        
+        // Font size handler
+        fontSizeSlider.addEventListener('input', () => {
+            fontSizeValue.textContent = fontSizeSlider.value + 'px';
+            scrollPreview.style.fontSize = fontSizeSlider.value + 'px';
+            socket.emit('style_update', { fontSize: parseInt(fontSizeSlider.value) });
+        });
+        
+        // Scroll speed handler
+        scrollSpeedSlider.addEventListener('input', () => {
+            scrollSpeed = parseInt(scrollSpeedSlider.value);
+            scrollSpeedValue.textContent = scrollSpeed;
+        });
+        
+        // Color picker handler
+        colorPicker.addEventListener('input', () => {
+            socket.emit('style_update', { color: colorPicker.value });
+        });
+        
+        // Flip handlers
+        flipH.addEventListener('change', () => {
+            socket.emit('style_update', { flipH: flipH.checked });
+        });
+        
+        flipV.addEventListener('change', () => {
+            socket.emit('style_update', { flipV: flipV.checked });
+        });
+    </script>
+</body>
+</html>
