@@ -5,6 +5,17 @@ app = Flask(__name__)
 app.config['SECRET_KEY'] = 'remote-prompter-secret'
 socketio = SocketIO(app, cors_allowed_origins="*")
 
+# Characters of text at which scrollSpeed=10 feels "natural".
+# Shorter texts get proportionally more speed; longer texts get less.
+SCROLL_SPEED_BASE_CHARS = 1000
+
+def compute_speed_factor(user_speed, text):
+    """Convert user speed (1-20) into an actual wheel-delta multiplier,
+    scaled by text length so the slider feels consistent regardless of
+    how much content is loaded."""
+    text_len = max(len(text), 50)   # floor at 50 chars to avoid huge numbers
+    return round(user_speed * SCROLL_SPEED_BASE_CHARS / text_len, 4)
+
 # Global state - maintains current teleprompter state
 current_state = {
     'text': '',
@@ -21,6 +32,8 @@ current_state = {
     'lineIndicatorY': 50,
     'lineIndicatorBgColor': "#242424",
     'lineIndicatorBorderColor': '#ffffff',
+    'scrollSpeed': 10,
+    'speedFactor': compute_speed_factor(10, ''),
 }
 
 @app.route('/')
@@ -38,13 +51,24 @@ def display():
 # WebSocket event handlers
 @socketio.on('connect')
 def handle_connect():
-    # Send current state to newly connected client
+    # Send current state to newly connected client (includes scrollSpeed + speedFactor)
     emit('state_update', current_state)
 
 @socketio.on('text_update')
 def handle_text_update(data):
     current_state['text'] = data.get('text', '')
+    current_state['speedFactor'] = compute_speed_factor(
+        current_state['scrollSpeed'], current_state['text'])
     emit('text_update', {'text': current_state['text']}, broadcast=True)
+    # Only the controller needs speedFactor updates; emit to all (display ignores it)
+    emit('speed_factor_update', {'speedFactor': current_state['speedFactor']}, broadcast=True)
+
+@socketio.on('scroll_speed_update')
+def handle_scroll_speed_update(data):
+    current_state['scrollSpeed'] = data.get('scrollSpeed', 10)
+    current_state['speedFactor'] = compute_speed_factor(
+        current_state['scrollSpeed'], current_state['text'])
+    emit('speed_factor_update', {'speedFactor': current_state['speedFactor']}, broadcast=True)
 
 @socketio.on('scroll_update')
 def handle_scroll_update(data):

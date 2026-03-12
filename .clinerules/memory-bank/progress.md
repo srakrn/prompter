@@ -50,6 +50,12 @@
 - Port 5000 is in use on this machine (AirPlay Receiver), using 5001 for local testing
 
 ## Project Evolution Decisions
+- Scroll speed slider changed from 1-200 (local-only) to 1-20 with backend-computed `speedFactor`
+  - Formula: `speedFactor = userSpeed × 1000 / max(len(text), 50)`
+  - Backend emits `speed_factor_update` event; frontend wheel handler uses the received factor directly
+  - `SCROLL_SPEED_BASE_CHARS = 1000` is the tunable constant in app.py
+
+## Project Evolution Decisions
 - Chose Flask-SocketIO over raw WebSockets for easier integration
 - Chose Vanilla JS to avoid build step complexity
 - Using CSS transforms instead of canvas for flip effects (simpler, more responsive)

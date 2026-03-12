@@ -51,3 +51,4 @@ This is a new project in the planning phase. Technology stack has been decided:
 - Server broadcasts to all display clients
 - Display uses `white-space: pre-wrap` for consistent line breaks
 - Scroll sync uses percentage (0-100%) for resolution independence
+- Scroll speed is user-facing 1-20; backend computes actual `speedFactor = userSpeed × 1000 / max(len(text), 50)` so the slider is consistent regardless of text length — long texts automatically get a smaller factor, short texts get a larger one

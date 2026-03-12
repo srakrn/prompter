@@ -295,8 +295,8 @@
 
                 <div class="control-row">
                     <label for="scrollSpeed">Scroll Speed</label>
-                    <input type="range" id="scrollSpeed" min="1" max="200" value="50">
-                    <span class="value-display" id="scrollSpeedValue">50</span>
+                    <input type="range" id="scrollSpeed" min="1" max="20" value="10">
+                    <span class="value-display" id="scrollSpeedValue">10</span>
                 </div>
             </div>
 
@@ -382,8 +382,9 @@
 
         // ── State ──
         let currentScrollPercent = 0;
-        let scrollSpeed = parseInt(scrollSpeedSlider.value);
-        scrollSpeedValue.textContent = scrollSpeed;
+        // speedFactor is computed by the backend based on text length + user speed (1-20).
+        // Initialise to a safe default; will be updated via state_update / speed_factor_update.
+        let speedFactor = 200;
 
         // ── Connection ──
         socket.on('connect', () => {
@@ -398,31 +399,39 @@
 
         // ── Full state restore on connect ──
         socket.on('state_update', (state) => {
-            textInput.value          = state.text || '';
+            textInput.value           = state.text || '';
             scrollPreview.textContent = state.text || '';
 
-            fontSizeSlider.value     = state.fontSize ?? 48;
+            fontSizeSlider.value      = state.fontSize ?? 48;
             fontSizeValue.textContent = (state.fontSize ?? 48) + 'px';
 
-            lineHeightSlider.value   = state.lineHeight ?? 1.4;
+            lineHeightSlider.value    = state.lineHeight ?? 1.4;
             lineHeightValue.textContent = parseFloat(state.lineHeight ?? 1.4).toFixed(1);
 
-            colorPicker.value        = state.color || '#ffffff';
-            flipH.checked            = state.flipH || false;
-            flipV.checked            = state.flipV || false;
+            colorPicker.value         = state.color || '#ffffff';
+            flipH.checked             = state.flipH || false;
+            flipV.checked             = state.flipV || false;
 
-            bgColorPicker.value      = state.bgColor || '#000000';
+            bgColorPicker.value       = state.bgColor || '#000000';
 
-            marginSlider.value       = state.margin ?? 0;
-            marginValue.textContent  = (state.margin ?? 0) + 'px';
+            marginSlider.value        = state.margin ?? 0;
+            marginValue.textContent   = (state.margin ?? 0) + 'px';
 
-            liEnabled.checked        = state.lineIndicatorEnabled || false;
-            liHeight.value           = state.lineIndicatorHeight ?? 60;
+            // Restore scroll speed slider
+            const savedSpeed = state.scrollSpeed ?? 10;
+            scrollSpeedSlider.value   = savedSpeed;
+            scrollSpeedValue.textContent = savedSpeed;
+
+            // Apply backend-computed speed factor
+            if (state.speedFactor != null) speedFactor = state.speedFactor;
+
+            liEnabled.checked         = state.lineIndicatorEnabled || false;
+            liHeight.value            = state.lineIndicatorHeight ?? 60;
             liHeightValue.textContent = (state.lineIndicatorHeight ?? 60) + 'px';
-            liY.value                = state.lineIndicatorY ?? 50;
-            liYValue.textContent     = (state.lineIndicatorY ?? 50) + '%';
-            liBgColor.value          = state.lineIndicatorBgColor || '#ffffff';
-            liBorderColor.value      = state.lineIndicatorBorderColor || '#ffffff';
+            liY.value                 = state.lineIndicatorY ?? 50;
+            liYValue.textContent      = (state.lineIndicatorY ?? 50) + '%';
+            liBgColor.value           = state.lineIndicatorBgColor || '#ffffff';
+            liBorderColor.value       = state.lineIndicatorBorderColor || '#ffffff';
             setLineIndicatorSubRows(state.lineIndicatorEnabled || false);
 
             if (state.scroll != null) {
@@ -430,6 +439,11 @@
                 applyScroll(currentScrollPercent);
             }
             scrollOverlay.textContent = Math.round(currentScrollPercent) + '%';
+        });
+
+        // ── Backend pushes updated speed factor whenever text or speed changes ──
+        socket.on('speed_factor_update', (data) => {
+            if (data.speedFactor != null) speedFactor = data.speedFactor;
         });
 
         // ── Text ──
@@ -463,10 +477,8 @@
 
         scrollContainer.addEventListener('wheel', (e) => {
             e.preventDefault();
-            const speedFactor = scrollSpeed / 5;
+            // Use backend-computed speedFactor (accounts for text length + user preference)
             scrollContainer.scrollTop += (e.deltaY || e.detail || e.wheelDelta) * speedFactor;
-            // Don't call updateScrollPosition() here — the 'scroll' event fires automatically
-            // after scrollTop is modified, which would double the emit rate.
         }, { passive: false });
 
         function applyScroll(percent) {
@@ -509,16 +521,17 @@
             socket.emit('style_update', { margin: parseInt(marginSlider.value) });
         });
 
-        // ── SCROLL speed (local only) ──
+        // ── SCROLL speed — tell server; it will reply with computed speedFactor ──
         scrollSpeedSlider.addEventListener('input', () => {
-            scrollSpeed = parseInt(scrollSpeedSlider.value);
-            scrollSpeedValue.textContent = scrollSpeed;
+            const userSpeed = parseInt(scrollSpeedSlider.value);
+            scrollSpeedValue.textContent = userSpeed;
+            socket.emit('scroll_speed_update', { scrollSpeed: userSpeed });
         });
 
         // ── LINE INDICATOR controls ──
         function setLineIndicatorSubRows(enabled) {
             liSubRows.forEach(row => {
-                row.style.opacity      = enabled ? '1' : '0.3';
+                row.style.opacity       = enabled ? '1' : '0.3';
                 row.style.pointerEvents = enabled ? 'auto' : 'none';
             });
         }
