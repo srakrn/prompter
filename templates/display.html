@@ -291,6 +291,29 @@
             applyLineIndicator();
         });
         
+        // Wake Lock: prevent the screen from sleeping
+        let wakeLock = null;
+
+        async function requestWakeLock() {
+            if ('wakeLock' in navigator) {
+                try {
+                    wakeLock = await navigator.wakeLock.request('screen');
+                } catch (err) {
+                    console.warn('Wake Lock request failed:', err);
+                }
+            }
+        }
+
+        // Re-acquire wake lock when the page becomes visible again
+        // (wake lock is released automatically when the page is hidden)
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible') {
+                requestWakeLock();
+            }
+        });
+
+        requestWakeLock();
+
         // Enable double-tap to toggle fullscreen on mobile
         let lastTap = 0;
         document.addEventListener('touchend', (e) => {
