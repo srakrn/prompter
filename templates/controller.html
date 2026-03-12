@@ -11,7 +11,7 @@
             margin: 0;
             padding: 0;
         }
-        
+
         body {
             font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
             background: #1a1a2e;
@@ -19,31 +19,32 @@
             min-height: 100vh;
             padding: 20px;
         }
-        
+
         .container {
             max-width: 800px;
             margin: 0 auto;
             position: relative;
         }
-        
+
         h1 {
             text-align: center;
             margin-bottom: 20px;
             font-size: 1.5rem;
             color: #00d9ff;
         }
-        
+
+        /* ── Text input ── */
         .text-section {
             margin-bottom: 20px;
         }
-        
+
         .text-section label {
             display: block;
             margin-bottom: 8px;
             font-weight: 500;
             color: #aaa;
         }
-        
+
         #textInput {
             width: 100%;
             min-height: 150px;
@@ -56,25 +57,25 @@
             font-family: inherit;
             resize: vertical;
         }
-        
+
         #textInput:focus {
             outline: none;
             border-color: #00d9ff;
         }
-        
-        /* Scrollable area - invisible text */
+
+        /* ── Scroll area ── */
         .preview-section {
             margin-bottom: 20px;
             position: relative;
         }
-        
+
         .preview-section label {
             display: block;
             margin-bottom: 8px;
             font-weight: 500;
             color: #aaa;
         }
-        
+
         #scrollContainer {
             width: 100%;
             height: 300px;
@@ -86,12 +87,11 @@
             cursor: grab;
             -webkit-overflow-scrolling: touch;
         }
-        
+
         #scrollContainer:active {
             cursor: grabbing;
         }
-        
-        /* Invisible text - just for scroll calculation */
+
         #scrollPreview {
             padding: 15px;
             white-space: pre-wrap;
@@ -103,8 +103,7 @@
             -webkit-text-fill-color: transparent;
             user-select: none;
         }
-        
-        /* Scroll percentage overlay - fixed position in container */
+
         #scrollOverlay {
             position: absolute;
             top: 50%;
@@ -118,30 +117,52 @@
             text-shadow: 0 0 10px rgba(0, 217, 255, 0.5);
             z-index: 10;
         }
-        
+
+        /* ── Controls panel ── */
         .controls {
             background: #16213e;
             padding: 20px;
             border-radius: 8px;
             margin-bottom: 20px;
         }
-        
+
+        .controls-group {
+            margin-bottom: 24px;
+        }
+
+        .controls-group:last-child {
+            margin-bottom: 0;
+        }
+
+        .controls-group-title {
+            font-size: 0.7rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.12em;
+            color: #00d9ff;
+            margin-bottom: 14px;
+            padding-bottom: 6px;
+            border-bottom: 1px solid #2a2a4a;
+        }
+
         .control-row {
             display: flex;
             align-items: center;
             gap: 15px;
-            margin-bottom: 15px;
+            margin-bottom: 12px;
+            transition: opacity 0.15s;
         }
-        
+
         .control-row:last-child {
             margin-bottom: 0;
         }
-        
+
         .control-row label {
-            min-width: 140px;
+            min-width: 150px;
             color: #aaa;
+            font-size: 0.9rem;
         }
-        
+
         .control-row input[type="range"] {
             flex: 1;
             height: 8px;
@@ -150,7 +171,7 @@
             border-radius: 4px;
             cursor: pointer;
         }
-        
+
         .control-row input[type="range"]::-webkit-slider-thumb {
             -webkit-appearance: none;
             width: 20px;
@@ -159,7 +180,7 @@
             border-radius: 50%;
             cursor: pointer;
         }
-        
+
         .control-row input[type="color"] {
             width: 50px;
             height: 40px;
@@ -168,21 +189,23 @@
             cursor: pointer;
             background: transparent;
         }
-        
+
         .control-row input[type="checkbox"] {
             width: 24px;
             height: 24px;
             cursor: pointer;
             accent-color: #00d9ff;
         }
-        
+
         .value-display {
-            min-width: 50px;
+            min-width: 55px;
             text-align: right;
             color: #00d9ff;
             font-weight: bold;
+            font-size: 0.9rem;
         }
-        
+
+        /* ── Connection badge ── */
         .connection-status {
             position: fixed;
             top: 20px;
@@ -192,17 +215,10 @@
             font-size: 14px;
             font-weight: 500;
         }
-        
-        .connected {
-            background: #00ff88;
-            color: #000;
-        }
-        
-        .disconnected {
-            background: #ff4444;
-            color: #fff;
-        }
-        
+
+        .connected    { background: #00ff88; color: #000; }
+        .disconnected { background: #ff4444; color: #fff; }
+
         .hint {
             font-size: 12px;
             color: #666;
@@ -212,144 +228,218 @@
 </head>
 <body>
     <div id="connectionStatus" class="connection-status disconnected">Disconnected</div>
-    
+
     <div class="container">
         <h1>📱 Remote Prompter Controller</h1>
-        
+
         <div class="text-section">
             <label for="textInput">Teleprompter Text</label>
             <textarea id="textInput" placeholder="Paste your script here..."></textarea>
         </div>
-        
+
         <div class="preview-section">
             <label>Scroll Area (use touchpad to scroll)</label>
             <div id="scrollContainer">
                 <div id="scrollPreview"></div>
             </div>
             <div id="scrollOverlay">0%</div>
-            <div class="hint">Scroll here with your touchpad - display will sync</div>
+            <div class="hint">Scroll here with your touchpad — display will sync</div>
         </div>
-        
+
         <div class="controls">
-            <div class="control-row">
-                <label for="fontSize">Font Size:</label>
-                <input type="range" id="fontSize" min="16" max="120" value="48">
-                <span class="value-display" id="fontSizeValue">48px</span>
-            </div>
-            
-            <div class="control-row">
-                <label for="scrollSpeed">Scroll Speed:</label>
-                <input type="range" id="scrollSpeed" min="1" max="200" value="50">
-                <span class="value-display" id="scrollSpeedValue">10</span>
-            </div>
-            
-            <div class="control-row">
-                <label for="colorPicker">Text Color:</label>
-                <input type="color" id="colorPicker" value="#ffffff">
-            </div>
-            
-            <div class="control-row">
-                <label for="flipH">Flip Horizontal:</label>
-                <input type="checkbox" id="flipH">
-            </div>
-            
-            <div class="control-row">
-                <label for="flipV">Flip Vertical:</label>
-                <input type="checkbox" id="flipV">
+
+            <!-- ── TEXT ── -->
+            <div class="controls-group">
+                <div class="controls-group-title">Text</div>
+
+                <div class="control-row">
+                    <label for="fontSize">Font Size</label>
+                    <input type="range" id="fontSize" min="16" max="120" value="48">
+                    <span class="value-display" id="fontSizeValue">48px</span>
+                </div>
+
+                <div class="control-row">
+                    <label for="lineHeight">Line Height</label>
+                    <input type="range" id="lineHeight" min="0.8" max="3.0" step="0.1" value="1.4">
+                    <span class="value-display" id="lineHeightValue">1.4</span>
+                </div>
+
+                <div class="control-row">
+                    <label for="colorPicker">Text Color</label>
+                    <input type="color" id="colorPicker" value="#ffffff">
+                </div>
+
+                <div class="control-row">
+                    <label for="flipH">Flip Horizontal</label>
+                    <input type="checkbox" id="flipH">
+                </div>
+
+                <div class="control-row">
+                    <label for="flipV">Flip Vertical</label>
+                    <input type="checkbox" id="flipV">
+                </div>
             </div>
 
-            <div class="control-row">
-                <label for="bgColorPicker">Background Color:</label>
-                <input type="color" id="bgColorPicker" value="#000000">
+            <!-- ── DISPLAY ── -->
+            <div class="controls-group">
+                <div class="controls-group-title">Display</div>
+
+                <div class="control-row">
+                    <label for="bgColorPicker">Background Color</label>
+                    <input type="color" id="bgColorPicker" value="#000000">
+                </div>
+
+                <div class="control-row">
+                    <label for="margin">L/R Margin</label>
+                    <input type="range" id="margin" min="0" max="300" value="0">
+                    <span class="value-display" id="marginValue">0px</span>
+                </div>
             </div>
 
-            <div class="control-row">
-                <label for="margin">L/R Margin:</label>
-                <input type="range" id="margin" min="0" max="300" value="0">
-                <span class="value-display" id="marginValue">0px</span>
+            <!-- ── SCROLL ── -->
+            <div class="controls-group">
+                <div class="controls-group-title">Scroll</div>
+
+                <div class="control-row">
+                    <label for="scrollSpeed">Scroll Speed</label>
+                    <input type="range" id="scrollSpeed" min="1" max="200" value="50">
+                    <span class="value-display" id="scrollSpeedValue">50</span>
+                </div>
             </div>
 
-            <div class="control-row">
-                <label for="lineIndicatorEnabled">Line Indicator:</label>
-                <input type="checkbox" id="lineIndicatorEnabled">
+            <!-- ── LINE INDICATOR ── -->
+            <div class="controls-group">
+                <div class="controls-group-title">Line Indicator</div>
+
+                <div class="control-row">
+                    <label for="lineIndicatorEnabled">Enable</label>
+                    <input type="checkbox" id="lineIndicatorEnabled">
+                </div>
+
+                <div class="control-row" id="liHeightRow" style="opacity:0.3;pointer-events:none;">
+                    <label for="lineIndicatorHeight">Height</label>
+                    <input type="range" id="lineIndicatorHeight" min="4" max="400" value="60">
+                    <span class="value-display" id="lineIndicatorHeightValue">60px</span>
+                </div>
+
+                <div class="control-row" id="liYRow" style="opacity:0.3;pointer-events:none;">
+                    <label for="lineIndicatorY">Y Position</label>
+                    <input type="range" id="lineIndicatorY" min="0" max="100" value="50">
+                    <span class="value-display" id="lineIndicatorYValue">50%</span>
+                </div>
+
+                <div class="control-row" id="liBgRow" style="opacity:0.3;pointer-events:none;">
+                    <label for="lineIndicatorBgColor">Fill Color</label>
+                    <input type="color" id="lineIndicatorBgColor" value="#ffffff">
+                </div>
+
+                <div class="control-row" id="liBorderRow" style="opacity:0.3;pointer-events:none;">
+                    <label for="lineIndicatorBorderColor">Border Color</label>
+                    <input type="color" id="lineIndicatorBorderColor" value="#ffffff">
+                </div>
             </div>
 
-            <div class="control-row" id="lineIndicatorHeightRow" style="opacity:0.3;pointer-events:none;">
-                <label for="lineIndicatorHeight">Indicator Height:</label>
-                <input type="range" id="lineIndicatorHeight" min="4" max="400" value="60">
-                <span class="value-display" id="lineIndicatorHeightValue">60px</span>
-            </div>
+        </div><!-- /.controls -->
+    </div><!-- /.container -->
 
-            <div class="control-row" id="lineIndicatorYRow" style="opacity:0.3;pointer-events:none;">
-                <label for="lineIndicatorY">Indicator Y Pos:</label>
-                <input type="range" id="lineIndicatorY" min="0" max="100" value="50">
-                <span class="value-display" id="lineIndicatorYValue">50%</span>
-            </div>
-        </div>
-    </div>
-    
     <script>
         const socket = io();
-        
-        const textInput = document.getElementById('textInput');
-        const scrollContainer = document.getElementById('scrollContainer');
-        const scrollPreview = document.getElementById('scrollPreview');
-        const scrollOverlay = document.getElementById('scrollOverlay');
-        const fontSizeSlider = document.getElementById('fontSize');
-        const fontSizeValue = document.getElementById('fontSizeValue');
+
+        // ── Element refs ──
+        const textInput         = document.getElementById('textInput');
+        const scrollContainer   = document.getElementById('scrollContainer');
+        const scrollPreview     = document.getElementById('scrollPreview');
+        const scrollOverlay     = document.getElementById('scrollOverlay');
+        const connectionStatus  = document.getElementById('connectionStatus');
+
+        // Text
+        const fontSizeSlider    = document.getElementById('fontSize');
+        const fontSizeValue     = document.getElementById('fontSizeValue');
+        const lineHeightSlider  = document.getElementById('lineHeight');
+        const lineHeightValue   = document.getElementById('lineHeightValue');
+        const colorPicker       = document.getElementById('colorPicker');
+        const flipH             = document.getElementById('flipH');
+        const flipV             = document.getElementById('flipV');
+
+        // Display
+        const bgColorPicker     = document.getElementById('bgColorPicker');
+        const marginSlider      = document.getElementById('margin');
+        const marginValue       = document.getElementById('marginValue');
+
+        // Scroll
         const scrollSpeedSlider = document.getElementById('scrollSpeed');
-        const scrollSpeedValue = document.getElementById('scrollSpeedValue');
-        const colorPicker = document.getElementById('colorPicker');
-        const flipH = document.getElementById('flipH');
-        const flipV = document.getElementById('flipV');
-        const connectionStatus = document.getElementById('connectionStatus');
-        
-        // Track current scroll percentage
+        const scrollSpeedValue  = document.getElementById('scrollSpeedValue');
+
+        // Line indicator
+        const liEnabled         = document.getElementById('lineIndicatorEnabled');
+        const liHeight          = document.getElementById('lineIndicatorHeight');
+        const liHeightValue     = document.getElementById('lineIndicatorHeightValue');
+        const liY               = document.getElementById('lineIndicatorY');
+        const liYValue          = document.getElementById('lineIndicatorYValue');
+        const liBgColor         = document.getElementById('lineIndicatorBgColor');
+        const liBorderColor     = document.getElementById('lineIndicatorBorderColor');
+
+        // Sub-rows that dim when indicator is disabled
+        const liSubRows = [
+            document.getElementById('liHeightRow'),
+            document.getElementById('liYRow'),
+            document.getElementById('liBgRow'),
+            document.getElementById('liBorderRow'),
+        ];
+
+        // ── State ──
         let currentScrollPercent = 0;
-        let scrollSpeed = parseInt(scrollSpeedSlider.value); // derive from slider's initial value
+        let scrollSpeed = parseInt(scrollSpeedSlider.value);
         scrollSpeedValue.textContent = scrollSpeed;
-        
-        // Connection status
+
+        // ── Connection ──
         socket.on('connect', () => {
             connectionStatus.textContent = 'Connected';
             connectionStatus.className = 'connection-status connected';
         });
-        
+
         socket.on('disconnect', () => {
             connectionStatus.textContent = 'Disconnected';
             connectionStatus.className = 'connection-status disconnected';
         });
-        
-        // Receive state updates from server (when joining)
-        socket.on('state_update', (state) => {
-            textInput.value = state.text || '';
-            scrollPreview.textContent = state.text || '';
-            fontSizeSlider.value = state.fontSize || 48;
-            fontSizeValue.textContent = (state.fontSize || 48) + 'px';
-            colorPicker.value = state.color || '#ffffff';
-            flipH.checked = state.flipH || false;
-            flipV.checked = state.flipV || false;
 
-            bgColorPicker.value = state.bgColor || '#000000';
-            marginSlider.value = state.margin || 0;
-            marginValue.textContent = (state.margin || 0) + 'px';
-            lineIndicatorEnabled.checked = state.lineIndicatorEnabled || false;
-            lineIndicatorHeight.value = state.lineIndicatorHeight || 60;
-            lineIndicatorHeightValue.textContent = (state.lineIndicatorHeight || 60) + 'px';
-            lineIndicatorY.value = state.lineIndicatorY !== undefined ? state.lineIndicatorY : 50;
-            lineIndicatorYValue.textContent = (state.lineIndicatorY !== undefined ? state.lineIndicatorY : 50) + '%';
-            updateLineIndicatorRowState(state.lineIndicatorEnabled || false);
-            
-            // Apply scroll position
-            if (state.scroll !== undefined && state.scroll !== null) {
+        // ── Full state restore on connect ──
+        socket.on('state_update', (state) => {
+            textInput.value          = state.text || '';
+            scrollPreview.textContent = state.text || '';
+
+            fontSizeSlider.value     = state.fontSize ?? 48;
+            fontSizeValue.textContent = (state.fontSize ?? 48) + 'px';
+
+            lineHeightSlider.value   = state.lineHeight ?? 1.4;
+            lineHeightValue.textContent = parseFloat(state.lineHeight ?? 1.4).toFixed(1);
+
+            colorPicker.value        = state.color || '#ffffff';
+            flipH.checked            = state.flipH || false;
+            flipV.checked            = state.flipV || false;
+
+            bgColorPicker.value      = state.bgColor || '#000000';
+
+            marginSlider.value       = state.margin ?? 0;
+            marginValue.textContent  = (state.margin ?? 0) + 'px';
+
+            liEnabled.checked        = state.lineIndicatorEnabled || false;
+            liHeight.value           = state.lineIndicatorHeight ?? 60;
+            liHeightValue.textContent = (state.lineIndicatorHeight ?? 60) + 'px';
+            liY.value                = state.lineIndicatorY ?? 50;
+            liYValue.textContent     = (state.lineIndicatorY ?? 50) + '%';
+            liBgColor.value          = state.lineIndicatorBgColor || '#ffffff';
+            liBorderColor.value      = state.lineIndicatorBorderColor || '#ffffff';
+            setLineIndicatorSubRows(state.lineIndicatorEnabled || false);
+
+            if (state.scroll != null) {
                 currentScrollPercent = state.scroll;
                 applyScroll(currentScrollPercent);
             }
-            
             scrollOverlay.textContent = Math.round(currentScrollPercent) + '%';
         });
-        
-        // Text input handler - update both textarea and preview
+
+        // ── Text ──
         let textDebounce = null;
         textInput.addEventListener('input', () => {
             scrollPreview.textContent = textInput.value;
@@ -358,115 +448,100 @@
                 socket.emit('text_update', { text: textInput.value });
             }, 100);
         });
-        
-        // Function to calculate and emit scroll position
+
+        // ── Scroll area ──
         function updateScrollPosition() {
-            const scrollHeight = scrollContainer.scrollHeight - scrollContainer.clientHeight;
-            if (scrollHeight <= 0) {
-                currentScrollPercent = 0;
-            } else {
-                currentScrollPercent = (scrollContainer.scrollTop / scrollHeight) * 100;
-            }
+            const max = scrollContainer.scrollHeight - scrollContainer.clientHeight;
+            currentScrollPercent = max <= 0 ? 0 : (scrollContainer.scrollTop / max) * 100;
             currentScrollPercent = Math.max(0, Math.min(100, currentScrollPercent));
             scrollOverlay.textContent = Math.round(currentScrollPercent) + '%';
-            
-            // Emit scroll update
             socket.emit('scroll_update', { scroll: currentScrollPercent });
         }
-        
-        // Native scroll event (for trackpad/mouse wheel)
-        scrollContainer.addEventListener('scroll', () => {
-            updateScrollPosition();
-        });
-        
-        // Also handle wheel event for better touchpad support
+
+        scrollContainer.addEventListener('scroll', updateScrollPosition);
+
         scrollContainer.addEventListener('wheel', (e) => {
             e.preventDefault();
-            // Speed: 1 = slowest (0.2x), 50 = fastest (5x)
-            const speedFactor = scrollSpeed / 5; // 0.1 to 5
-            const delta = (e.deltaY || e.detail || e.wheelDelta) * speedFactor;
-            scrollContainer.scrollTop += delta;
+            const speedFactor = scrollSpeed / 5;
+            scrollContainer.scrollTop += (e.deltaY || e.detail || e.wheelDelta) * speedFactor;
             updateScrollPosition();
         }, { passive: false });
-        
-        // Apply scroll position to preview container
+
         function applyScroll(percent) {
-            const scrollHeight = scrollContainer.scrollHeight - scrollContainer.clientHeight;
-            if (scrollHeight > 0) {
-                scrollContainer.scrollTop = (percent / 100) * scrollHeight;
-            }
+            const max = scrollContainer.scrollHeight - scrollContainer.clientHeight;
+            if (max > 0) scrollContainer.scrollTop = (percent / 100) * max;
         }
-        
-        // Font size handler
+
+        // ── TEXT controls ──
         fontSizeSlider.addEventListener('input', () => {
             fontSizeValue.textContent = fontSizeSlider.value + 'px';
             scrollPreview.style.fontSize = fontSizeSlider.value + 'px';
             socket.emit('style_update', { fontSize: parseInt(fontSizeSlider.value) });
         });
-        
-        // Scroll speed handler
-        scrollSpeedSlider.addEventListener('input', () => {
-            scrollSpeed = parseInt(scrollSpeedSlider.value);
-            scrollSpeedValue.textContent = scrollSpeed;
+
+        lineHeightSlider.addEventListener('input', () => {
+            const val = parseFloat(lineHeightSlider.value).toFixed(1);
+            lineHeightValue.textContent = val;
+            socket.emit('style_update', { lineHeight: parseFloat(val) });
         });
-        
-        // Color picker handler
+
         colorPicker.addEventListener('input', () => {
             socket.emit('style_update', { color: colorPicker.value });
         });
-        
-        // Flip handlers
+
         flipH.addEventListener('change', () => {
             socket.emit('style_update', { flipH: flipH.checked });
         });
-        
+
         flipV.addEventListener('change', () => {
             socket.emit('style_update', { flipV: flipV.checked });
         });
 
-        // Background color
-        const bgColorPicker = document.getElementById('bgColorPicker');
+        // ── DISPLAY controls ──
         bgColorPicker.addEventListener('input', () => {
             socket.emit('style_update', { bgColor: bgColorPicker.value });
         });
 
-        // Left/right margin
-        const marginSlider = document.getElementById('margin');
-        const marginValue = document.getElementById('marginValue');
         marginSlider.addEventListener('input', () => {
             marginValue.textContent = marginSlider.value + 'px';
             socket.emit('style_update', { margin: parseInt(marginSlider.value) });
         });
 
-        // Line indicator controls
-        const lineIndicatorEnabled = document.getElementById('lineIndicatorEnabled');
-        const lineIndicatorHeight = document.getElementById('lineIndicatorHeight');
-        const lineIndicatorHeightValue = document.getElementById('lineIndicatorHeightValue');
-        const lineIndicatorY = document.getElementById('lineIndicatorY');
-        const lineIndicatorYValue = document.getElementById('lineIndicatorYValue');
-        const lineIndicatorHeightRow = document.getElementById('lineIndicatorHeightRow');
-        const lineIndicatorYRow = document.getElementById('lineIndicatorYRow');
+        // ── SCROLL speed (local only) ──
+        scrollSpeedSlider.addEventListener('input', () => {
+            scrollSpeed = parseInt(scrollSpeedSlider.value);
+            scrollSpeedValue.textContent = scrollSpeed;
+        });
 
-        function updateLineIndicatorRowState(enabled) {
-            lineIndicatorHeightRow.style.opacity = enabled ? '1' : '0.3';
-            lineIndicatorHeightRow.style.pointerEvents = enabled ? 'auto' : 'none';
-            lineIndicatorYRow.style.opacity = enabled ? '1' : '0.3';
-            lineIndicatorYRow.style.pointerEvents = enabled ? 'auto' : 'none';
+        // ── LINE INDICATOR controls ──
+        function setLineIndicatorSubRows(enabled) {
+            liSubRows.forEach(row => {
+                row.style.opacity      = enabled ? '1' : '0.3';
+                row.style.pointerEvents = enabled ? 'auto' : 'none';
+            });
         }
 
-        lineIndicatorEnabled.addEventListener('change', () => {
-            updateLineIndicatorRowState(lineIndicatorEnabled.checked);
-            socket.emit('style_update', { lineIndicatorEnabled: lineIndicatorEnabled.checked });
+        liEnabled.addEventListener('change', () => {
+            setLineIndicatorSubRows(liEnabled.checked);
+            socket.emit('style_update', { lineIndicatorEnabled: liEnabled.checked });
         });
 
-        lineIndicatorHeight.addEventListener('input', () => {
-            lineIndicatorHeightValue.textContent = lineIndicatorHeight.value + 'px';
-            socket.emit('style_update', { lineIndicatorHeight: parseInt(lineIndicatorHeight.value) });
+        liHeight.addEventListener('input', () => {
+            liHeightValue.textContent = liHeight.value + 'px';
+            socket.emit('style_update', { lineIndicatorHeight: parseInt(liHeight.value) });
         });
 
-        lineIndicatorY.addEventListener('input', () => {
-            lineIndicatorYValue.textContent = lineIndicatorY.value + '%';
-            socket.emit('style_update', { lineIndicatorY: parseInt(lineIndicatorY.value) });
+        liY.addEventListener('input', () => {
+            liYValue.textContent = liY.value + '%';
+            socket.emit('style_update', { lineIndicatorY: parseInt(liY.value) });
+        });
+
+        liBgColor.addEventListener('input', () => {
+            socket.emit('style_update', { lineIndicatorBgColor: liBgColor.value });
+        });
+
+        liBorderColor.addEventListener('input', () => {
+            socket.emit('style_update', { lineIndicatorBorderColor: liBorderColor.value });
         });
     </script>
 </body>

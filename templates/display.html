@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes" />
     <title>Remote Prompter - Display</title>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.2/socket.io.min.js"></script>
     <style>
@@ -39,9 +40,8 @@
             left: 0;
             right: 0;
             width: 100%;
-            background: rgba(255, 255, 255, 0.25);
             pointer-events: none;
-            z-index: 100;
+            z-index: -100;
             /* height and top set by JS */
         }
         
@@ -120,9 +120,12 @@
         let flipV = false;
         let currentBgColor = '#000000';
         let currentMargin = 0;
+        let currentLineHeight = 1.4;
         let currentLineIndicatorEnabled = false;
         let currentLineIndicatorHeight = 60;
         let currentLineIndicatorY = 50;
+        let currentLineIndicatorBgColor = '#ffffff';
+        let currentLineIndicatorBorderColor = '#ffffff';
 
         const lineIndicator = document.getElementById('lineIndicator');
         
@@ -185,6 +188,9 @@
             if (style.margin !== undefined) {
                 currentMargin = style.margin;
             }
+            if (style.lineHeight !== undefined) {
+                currentLineHeight = style.lineHeight;
+            }
             if (style.lineIndicatorEnabled !== undefined) {
                 currentLineIndicatorEnabled = style.lineIndicatorEnabled;
             }
@@ -193,6 +199,12 @@
             }
             if (style.lineIndicatorY !== undefined) {
                 currentLineIndicatorY = style.lineIndicatorY;
+            }
+            if (style.lineIndicatorBgColor !== undefined) {
+                currentLineIndicatorBgColor = style.lineIndicatorBgColor;
+            }
+            if (style.lineIndicatorBorderColor !== undefined) {
+                currentLineIndicatorBorderColor = style.lineIndicatorBorderColor;
             }
 
             applyStyles();
@@ -217,6 +229,9 @@
             // Apply left/right margin
             displayContainer.style.paddingLeft = currentMargin + 'px';
             displayContainer.style.paddingRight = currentMargin + 'px';
+
+            // Apply line height
+            textDisplay.style.lineHeight = currentLineHeight;
             
             // Apply flip transforms
             let transform = '';
@@ -233,6 +248,11 @@
             if (currentLineIndicatorEnabled) {
                 lineIndicator.style.display = 'block';
                 lineIndicator.style.height = currentLineIndicatorHeight + 'px';
+                lineIndicator.style.backgroundColor = currentLineIndicatorBgColor;
+                lineIndicator.style.borderTop = '2px solid ' + currentLineIndicatorBorderColor;
+                lineIndicator.style.borderBottom = '2px solid ' + currentLineIndicatorBorderColor;
+                lineIndicator.style.borderLeft = 'none';
+                lineIndicator.style.borderRight = 'none';
                 // Y% is percentage of container height, centered on that point.
                 // When vertically flipped, mirror the Y position so the indicator
                 // stays visually consistent with the flipped text.
