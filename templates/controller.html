@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Remote Prompter - Controller</title>
+    <title>SchimudtPROMPT</title>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.2/socket.io.min.js"></script>
     <style>
         * {
@@ -14,7 +14,7 @@
 
         body {
             font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-            background: #1a1a2e;
+            background: #222;
             color: #eee;
             min-height: 100vh;
             padding: 20px;
@@ -27,10 +27,9 @@
         }
 
         h1 {
-            text-align: center;
             margin-bottom: 20px;
             font-size: 1.5rem;
-            color: #00d9ff;
+            color: #b20000;
         }
 
         /* ── Text input ── */
@@ -51,16 +50,11 @@
             padding: 15px;
             border: 2px solid #333;
             border-radius: 8px;
-            background: #16213e;
+            background: #444;
             color: #eee;
             font-size: 16px;
             font-family: inherit;
             resize: vertical;
-        }
-
-        #textInput:focus {
-            outline: none;
-            border-color: #00d9ff;
         }
 
         /* ── Scroll area ── */
@@ -111,16 +105,15 @@
             transform: translate(-50%, -50%);
             font-size: 72px;
             font-weight: bold;
-            color: #00d9ff;
+            color: #888;
             opacity: 0.3;
             pointer-events: none;
-            text-shadow: 0 0 10px rgba(0, 217, 255, 0.5);
             z-index: 10;
         }
 
         /* ── Controls panel ── */
         .controls {
-            background: #16213e;
+            background: #444;
             padding: 20px;
             border-radius: 8px;
             margin-bottom: 20px;
@@ -139,7 +132,7 @@
             font-weight: 700;
             text-transform: uppercase;
             letter-spacing: 0.12em;
-            color: #00d9ff;
+            color: #fff;
             margin-bottom: 14px;
             padding-bottom: 6px;
             border-bottom: 1px solid #2a2a4a;
@@ -176,7 +169,7 @@
             -webkit-appearance: none;
             width: 20px;
             height: 20px;
-            background: #00d9ff;
+            background: #fff;
             border-radius: 50%;
             cursor: pointer;
         }
@@ -194,13 +187,13 @@
             width: 24px;
             height: 24px;
             cursor: pointer;
-            accent-color: #00d9ff;
+            accent-color: #fff;
         }
 
         .value-display {
             min-width: 55px;
             text-align: right;
-            color: #00d9ff;
+            color: #fff;
             font-weight: bold;
             font-size: 0.9rem;
         }
@@ -230,7 +223,7 @@
     <div id="connectionStatus" class="connection-status disconnected">Disconnected</div>
 
     <div class="container">
-        <h1>📱 Remote Prompter Controller</h1>
+        <h1>SchimudtPROMPT </h1>
 
         <div class="text-section">
             <label for="textInput">Teleprompter Text</label>
@@ -450,12 +443,20 @@
         });
 
         // ── Scroll area ──
+        let scrollThrottleTimer = null;
+
         function updateScrollPosition() {
             const max = scrollContainer.scrollHeight - scrollContainer.clientHeight;
             currentScrollPercent = max <= 0 ? 0 : (scrollContainer.scrollTop / max) * 100;
             currentScrollPercent = Math.max(0, Math.min(100, currentScrollPercent));
             scrollOverlay.textContent = Math.round(currentScrollPercent) + '%';
-            socket.emit('scroll_update', { scroll: currentScrollPercent });
+
+            if (!scrollThrottleTimer) {
+                scrollThrottleTimer = setTimeout(() => {
+                    socket.emit('scroll_update', { scroll: currentScrollPercent });
+                    scrollThrottleTimer = null;
+                }, 16); // ~60fps cap
+            }
         }
 
         scrollContainer.addEventListener('scroll', updateScrollPosition);
@@ -464,7 +465,8 @@
             e.preventDefault();
             const speedFactor = scrollSpeed / 5;
             scrollContainer.scrollTop += (e.deltaY || e.detail || e.wheelDelta) * speedFactor;
-            updateScrollPosition();
+            // Don't call updateScrollPosition() here — the 'scroll' event fires automatically
+            // after scrollTop is modified, which would double the emit rate.
         }, { passive: false });
 
         function applyScroll(percent) {
