@@ -14,8 +14,10 @@ AUTH_PASSWORD = os.environ.get('AUTH_PASSWORD', '')
 
 socketio = SocketIO(app, cors_allowed_origins="*")
 
-# In-memory scripts storage
-scripts_file = 'scripts.json'
+# Storage directory - can be bind-mounted in Docker for persistence
+DATA_DIR = os.environ.get('DATA_DIR', 'data')
+os.makedirs(DATA_DIR, exist_ok=True)
+scripts_file = os.path.join(DATA_DIR, 'scripts.json')
 
 def load_scripts():
     """Load scripts from file."""

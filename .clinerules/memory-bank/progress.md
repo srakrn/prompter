@@ -32,8 +32,8 @@
 ### Phase 3: Containerization ✅ COMPLETE
 - [x] Create requirements.txt with Python dependencies
 - [x] Create Dockerfile for container image
-- [ ] Create docker-compose.yml (optional)
-- [ ] Test Docker build and run
+- [x] Create docker-compose.yml with bind-mount for ./data
+- [ ] Test Docker build and run on target machine
 
 ### Phase 4: Testing ✅ COMPLETE
 - [x] Test locally with controller and display

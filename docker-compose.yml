@@ -1,0 +1,13 @@
+services:
+  remote-prompter:
+    build: .
+    ports:
+      - "5001:5001"
+    volumes:
+      - ./data:/app/data   # bind-mount for persistent script storage
+    environment:
+      - DATA_DIR=/app/data
+      # HTTP basic auth — remove or leave blank to disable
+      - AUTH_USERNAME=admin
+      - AUTH_PASSWORD=changeme
+    restart: unless-stopped

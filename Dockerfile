@@ -10,6 +10,12 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY app.py .
 COPY templates/ ./templates/
 
+# Create data directory for persistent storage (scripts.json, etc.)
+RUN mkdir -p /app/data
+
+# Declare /app/data as a volume so it can be bind-mounted
+VOLUME ["/app/data"]
+
 # Expose port
 EXPOSE 5001
 

@@ -215,5 +215,6 @@ __marimo__/
 # Streamlit
 .streamlit/secrets.toml
 
-# Storage
-scripts.json
+# Storage (user data — bind-mounted in Docker)
+data/*
+!data/.gitkeep
