@@ -419,9 +419,6 @@
 
         // ── State ──
         let currentScrollPercent = 0;
-        // speedFactor is computed by the backend based on text length + user speed (1-20).
-        // Initialise to a safe default; will be updated via state_update / speed_factor_update.
-        let speedFactor = 200;
 
         // ── Connection ──
         socket.on('connect', () => {
@@ -516,8 +513,6 @@
             scrollSpeedSlider.value   = savedSpeed;
             scrollSpeedValue.textContent = savedSpeed;
 
-            // Apply backend-computed speed factor
-            if (state.speedFactor != null) speedFactor = state.speedFactor;
 
             liEnabled.checked         = state.lineIndicatorEnabled || false;
             liHeight.value            = state.lineIndicatorHeight ?? 60;
@@ -533,11 +528,6 @@
                 applyScroll(currentScrollPercent);
             }
             scrollOverlay.textContent = Math.round(currentScrollPercent) + '%';
-        });
-
-        // ── Backend pushes updated speed factor whenever text or speed changes ──
-        socket.on('speed_factor_update', (data) => {
-            if (data.speedFactor != null) speedFactor = data.speedFactor;
         });
 
         // ── Handle text updates from server (e.g., when script is selected) ──
@@ -570,8 +560,12 @@
 
         scrollContainer.addEventListener('wheel', (e) => {
             e.preventDefault();
-            // Use backend-computed speedFactor (accounts for text length + user preference)
-            scrollContainer.scrollTop += (e.deltaY || e.detail || e.wheelDelta) * speedFactor;
+            const userSpeed = parseInt(scrollSpeedSlider.value);
+            // Scroll a fixed number of pixels per wheel delta, scaled by userSpeed.
+            // Because maxScroll_controller ∝ len(text), Δscroll% = fixedPixels / maxScroll ∝ 1/len(text).
+            // On the display, lines_scrolled = Δ% × totalLines ≈ constant — independent of text length.
+            // No text-length normalization needed here: it cancels naturally via the percentage math.
+            scrollContainer.scrollTop += (e.deltaY || e.detail || e.wheelDelta) * userSpeed / 10;
         }, { passive: false });
 
         function applyScroll(percent) {
@@ -614,7 +608,7 @@
             socket.emit('style_update', { margin: parseInt(marginSlider.value) });
         });
 
-        // ── SCROLL speed — tell server; it will reply with computed speedFactor ──
+        // ── SCROLL speed ──
         scrollSpeedSlider.addEventListener('input', () => {
             const userSpeed = parseInt(scrollSpeedSlider.value);
             scrollSpeedValue.textContent = userSpeed;

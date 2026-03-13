@@ -2,7 +2,7 @@
 
 ## Current Work Focus
 
-Multiple scripts feature implemented - users can now create, edit, delete, and select from multiple scripts.
+Scroll speed bug fixed — scroll speed is now consistent across scripts of any length.
 
 ## Project Status
 
@@ -26,6 +26,20 @@ Multiple scripts feature implemented - users can now create, edit, delete, and s
 ### WebSocket Events
 - `select_script` - Handle script selection from controller
 - `selected_script_update` - Broadcast selected script to all clients
+
+## Scroll Speed Fix
+
+**Bug:** Longer scripts scrolled fewer lines per wheel tick than shorter scripts at the same speed setting.
+
+**Root cause:** The old `speedFactor = userSpeed × 1000 / len(text)` divided by `len(text)` in the multiplier, but `maxScroll_controller` also scales with `len(text)`. This caused `Δscroll% ∝ userSpeed / len(text)²` — a double-normalization by length.
+
+**Fix:** Removed `speedFactor` entirely. The wheel handler now uses:
+```js
+scrollContainer.scrollTop += deltaY * userSpeed;
+```
+`maxScroll_controller ∝ len(text)`, so `Δscroll% ∝ 1/len(text)`. On the display, `lines_scrolled = Δ% × totalLines ≈ constant` — independent of text length.
+
+**Removed:** `compute_speed_factor`, `SCROLL_SPEED_BASE_CHARS`, `speedFactor` in `current_state`, `speed_factor_update` socket event, and `speedFactor` JS variable in controller.html.
 
 ## Authentication
 
@@ -52,4 +66,4 @@ HTTP basic auth using environment variables:
 - New connections receive current state immediately
 - Scroll preview uses `min-height: 100%` and `height: auto` to adapt to text content
 - When script changes, scroll position resets to top (0%)
-- Scroll speed factor computed: `speedFactor = userSpeed × 1000 / max(len(text), 50)`
+- Scroll speed: `scrollTop += deltaY * userSpeed` — fixed pixels per tick, normalizes naturally via `maxScroll ∝ len(text)`, giving constant visible lines per tick on the display

@@ -46,17 +46,6 @@ def require_auth(f):
     return decorated_function
 
 
-# Characters of text at which scrollSpeed=10 feels "natural".
-# Shorter texts get proportionally more speed; longer texts get less.
-SCROLL_SPEED_BASE_CHARS = 1000
-
-def compute_speed_factor(user_speed, text):
-    """Convert user speed (1-20) into an actual wheel-delta multiplier,
-    scaled by text length so the slider feels consistent regardless of
-    how much content is loaded."""
-    text_len = max(len(text), 50)   # floor at 50 chars to avoid huge numbers
-    return round(user_speed * SCROLL_SPEED_BASE_CHARS / text_len, 4)
-
 # Global state - maintains current teleprompter state
 current_state = {
     'text': '',
@@ -74,7 +63,6 @@ current_state = {
     'lineIndicatorBgColor': "#242424",
     'lineIndicatorBorderColor': '#ffffff',
     'scrollSpeed': 10,
-    'speedFactor': compute_speed_factor(10, ''),
     'selectedScriptId': None,
 }
 
@@ -217,8 +205,6 @@ def handle_select_script(data):
         # Deselect - clear text
         current_state['selectedScriptId'] = None
         current_state['text'] = ''
-        current_state['speedFactor'] = compute_speed_factor(
-            current_state['scrollSpeed'], '')
         emit('text_update', {'text': ''}, broadcast=True)
         emit('selected_script_update', {
             'scriptId': None,
@@ -229,10 +215,7 @@ def handle_select_script(data):
         if script:
             current_state['selectedScriptId'] = script_id
             current_state['text'] = script.get('script', '')
-            current_state['speedFactor'] = compute_speed_factor(
-                current_state['scrollSpeed'], current_state['text'])
             emit('text_update', {'text': current_state['text']}, broadcast=True)
-            emit('speed_factor_update', {'speedFactor': current_state['speedFactor']}, broadcast=True)
             emit('selected_script_update', {
                 'scriptId': script_id,
                 'scriptName': script.get('name', ''),
@@ -241,18 +224,11 @@ def handle_select_script(data):
 @socketio.on('text_update')
 def handle_text_update(data):
     current_state['text'] = data.get('text', '')
-    current_state['speedFactor'] = compute_speed_factor(
-        current_state['scrollSpeed'], current_state['text'])
     emit('text_update', {'text': current_state['text']}, broadcast=True)
-    # Only the controller needs speedFactor updates; emit to all (display ignores it)
-    emit('speed_factor_update', {'speedFactor': current_state['speedFactor']}, broadcast=True)
 
 @socketio.on('scroll_speed_update')
 def handle_scroll_speed_update(data):
     current_state['scrollSpeed'] = data.get('scrollSpeed', 10)
-    current_state['speedFactor'] = compute_speed_factor(
-        current_state['scrollSpeed'], current_state['text'])
-    emit('speed_factor_update', {'speedFactor': current_state['speedFactor']}, broadcast=True)
 
 @socketio.on('scroll_update')
 def handle_scroll_update(data):

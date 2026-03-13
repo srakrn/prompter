@@ -10,6 +10,7 @@
 - Left/right margin control (shared value)
 - Current line indicator (white rectangle, toggleable, adjustable height + y-position)
 - Multiple scripts feature - create, edit, delete, and select scripts
+- Scroll speed consistent across scripts of any length (fixed lines per tick)
 
 ## What's Left to Build
 
@@ -60,17 +61,6 @@
 - Port 5000 is in use on this machine (AirPlay Receiver), using 5001 for local testing
 
 ## Project Evolution Decisions
-- Scroll speed slider changed from 1-200 (local-only) to 1-20 with backend-computed `speedFactor`
-  - Formula: `speedFactor = userSpeed × 1000 / max(len(text), 50)`
-  - Backend emits `speed_factor_update` event; frontend wheel handler uses the received factor directly
-  - `SCROLL_SPEED_BASE_CHARS = 1000` is the tunable constant in app.py
-- Added Multiple Scripts feature:
-  - Scripts stored in scripts.json file
-  - Edit button fetches data via API (not inline) to handle special characters in script content
-  - Scroll preview uses min-height: 100% and height: auto to adapt to text content
-  - Text updates from server reset scroll position to 0%
-
-## Project Evolution Decisions
 - Chose Flask-SocketIO over raw WebSockets for easier integration
 - Chose Vanilla JS to avoid build step complexity
 - Using CSS transforms instead of canvas for flip effects (simpler, more responsive)
@@ -78,3 +68,12 @@
 - Added HTTP basic authentication using `AUTH_USERNAME` and `AUTH_PASSWORD` environment variables
   - Auth disabled when env vars are empty, enabled when both are set
   - Applied to all routes (`/`, `/controller`, `/display`, `/scripts`, `/api/scripts*`)
+- Added Multiple Scripts feature:
+  - Scripts stored in scripts.json file
+  - Edit button fetches data via API (not inline) to handle special characters in script content
+  - Scroll preview uses min-height: 100% and height: auto to adapt to text content
+  - Text updates from server reset scroll position to 0%
+- Fixed scroll speed consistency across scripts of any length:
+  - Removed `compute_speed_factor`, `speedFactor`, `speed_factor_update` — all no longer needed
+  - Wheel handler simplified to `scrollTop += deltaY * userSpeed`
+  - `maxScroll ∝ len(text)` so `Δ% ∝ 1/len(text)`, and `lines_scrolled = Δ% × totalLines ≈ constant`
