@@ -32,29 +32,56 @@
             color: #b20000;
         }
 
-        /* ── Text input ── */
-        .text-section {
+        /* ── Script selection ── */
+        .script-section {
             margin-bottom: 20px;
         }
 
-        .text-section label {
+        .script-section label {
             display: block;
             margin-bottom: 8px;
             font-weight: 500;
             color: #aaa;
         }
 
-        #textInput {
+        .script-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .manage-scripts-link {
+            font-size: 14px;
+            color: #b20000;
+            text-decoration: none;
+        }
+
+        .manage-scripts-link:hover {
+            text-decoration: underline;
+        }
+
+        #scriptSelect {
             width: 100%;
-            min-height: 150px;
-            padding: 15px;
+            padding: 12px;
             border: 2px solid #333;
             border-radius: 8px;
             background: #444;
             color: #eee;
             font-size: 16px;
             font-family: inherit;
-            resize: vertical;
+            cursor: pointer;
+        }
+
+        #scriptSelect option {
+            background: #333;
+            color: #eee;
+        }
+
+        .no-scripts-hint {
+            font-size: 12px;
+            color: #666;
+            margin-top: 8px;
         }
 
         /* ── Scroll area ── */
@@ -92,10 +119,11 @@
             word-wrap: break-word;
             line-height: 1.4;
             font-size: 120px;
-            min-height: 200%;
+            min-height: 100%;
             color: transparent;
             -webkit-text-fill-color: transparent;
             user-select: none;
+            height: auto;
         }
 
         #scrollOverlay {
@@ -225,9 +253,17 @@
     <div class="container">
         <h1>SchimudtPROMPT </h1>
 
-        <div class="text-section">
-            <label for="textInput">Teleprompter Text</label>
-            <textarea id="textInput" placeholder="Paste your script here..."></textarea>
+        <div class="script-section">
+            <div class="script-header">
+                <label for="scriptSelect">Select Script</label>
+                <a href="/scripts" class="manage-scripts-link">Manage Scripts</a>
+            </div>
+            <select id="scriptSelect">
+                <option value="">-- Select a script --</option>
+            </select>
+            <div class="no-scripts-hint" id="noScriptsHint" style="display:none;">
+                No scripts available. <a href="/scripts" style="color:#b20000;">Create one here</a>.
+            </div>
         </div>
 
         <div class="preview-section">
@@ -339,7 +375,8 @@
         const socket = io();
 
         // ── Element refs ──
-        const textInput         = document.getElementById('textInput');
+        const scriptSelect      = document.getElementById('scriptSelect');
+        const noScriptsHint     = document.getElementById('noScriptsHint');
         const scrollContainer   = document.getElementById('scrollContainer');
         const scrollPreview     = document.getElementById('scrollPreview');
         const scrollOverlay     = document.getElementById('scrollOverlay');
@@ -397,9 +434,66 @@
             connectionStatus.className = 'connection-status disconnected';
         });
 
+        // ── Load scripts on page load ──
+        async function loadScripts() {
+            try {
+                const response = await fetch('/api/scripts');
+                const scripts = await response.json();
+                renderScriptOptions(scripts);
+            } catch (err) {
+                console.error('Failed to load scripts:', err);
+            }
+        }
+
+        function renderScriptOptions(scripts) {
+            // Clear existing options except first
+            while (scriptSelect.options.length > 1) {
+                scriptSelect.remove(1);
+            }
+
+            if (!scripts || scripts.length === 0) {
+                noScriptsHint.style.display = 'block';
+                return;
+            }
+
+            noScriptsHint.style.display = 'none';
+            scripts.forEach(script => {
+                const option = document.createElement('option');
+                option.value = script.id;
+                option.textContent = script.name;
+                scriptSelect.appendChild(option);
+            });
+        }
+
+        // Handle script selection change
+        scriptSelect.addEventListener('change', () => {
+            const scriptId = scriptSelect.value ? parseInt(scriptSelect.value) : null;
+            socket.emit('select_script', { scriptId: scriptId });
+        });
+
+        // Listen for selected script updates from server
+        socket.on('selected_script_update', (data) => {
+            if (data.scriptId) {
+                scriptSelect.value = data.scriptId;
+            } else {
+                scriptSelect.value = '';
+            }
+        });
+
+        // Load scripts on connect
+        socket.on('connect', () => {
+            loadScripts();
+        });
+
         // ── Full state restore on connect ──
         socket.on('state_update', (state) => {
-            textInput.value           = state.text || '';
+            // Set script dropdown to current selection
+            if (state.selectedScriptId) {
+                scriptSelect.value = state.selectedScriptId;
+            } else {
+                scriptSelect.value = '';
+            }
+
             scrollPreview.textContent = state.text || '';
 
             fontSizeSlider.value      = state.fontSize ?? 48;
@@ -446,14 +540,13 @@
             if (data.speedFactor != null) speedFactor = data.speedFactor;
         });
 
-        // ── Text ──
-        let textDebounce = null;
-        textInput.addEventListener('input', () => {
-            scrollPreview.textContent = textInput.value;
-            clearTimeout(textDebounce);
-            textDebounce = setTimeout(() => {
-                socket.emit('text_update', { text: textInput.value });
-            }, 100);
+        // ── Handle text updates from server (e.g., when script is selected) ──
+        socket.on('text_update', (data) => {
+            scrollPreview.textContent = data.text || '';
+            // Reset scroll to top when text changes
+            scrollContainer.scrollTop = 0;
+            currentScrollPercent = 0;
+            scrollOverlay.textContent = '0%';
         });
 
         // ── Scroll area ──

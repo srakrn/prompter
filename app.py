@@ -1,7 +1,8 @@
 import os
 from functools import wraps
+import json
 
-from flask import Flask, render_template, request, redirect
+from flask import Flask, render_template, request, redirect, jsonify
 from flask_socketio import SocketIO, emit, send
 
 app = Flask(__name__)
@@ -12,6 +13,22 @@ AUTH_USERNAME = os.environ.get('AUTH_USERNAME', '')
 AUTH_PASSWORD = os.environ.get('AUTH_PASSWORD', '')
 
 socketio = SocketIO(app, cors_allowed_origins="*")
+
+# In-memory scripts storage
+scripts_file = 'scripts.json'
+
+def load_scripts():
+    """Load scripts from file."""
+    try:
+        with open(scripts_file, 'r') as f:
+            return json.load(f)
+    except (FileNotFoundError, json.JSONDecodeError):
+        return []
+
+def save_scripts(scripts):
+    """Save scripts to file."""
+    with open(scripts_file, 'w') as f:
+        json.dump(scripts, f, indent=2)
 
 
 def require_auth(f):
@@ -58,7 +75,25 @@ current_state = {
     'lineIndicatorBorderColor': '#ffffff',
     'scrollSpeed': 10,
     'speedFactor': compute_speed_factor(10, ''),
+    'selectedScriptId': None,
 }
+
+
+def get_script_by_id(script_id):
+    """Find a script by ID."""
+    scripts = load_scripts()
+    for script in scripts:
+        if script.get('id') == script_id:
+            return script
+    return None
+
+
+def get_next_script_id():
+    """Get the next available script ID."""
+    scripts = load_scripts()
+    if not scripts:
+        return 1
+    return max(s.get('id', 0) for s in scripts) + 1
 
 @app.route('/')
 @require_auth
@@ -75,11 +110,133 @@ def controller():
 def display():
     return render_template('display.html')
 
+@app.route('/scripts')
+@require_auth
+def scripts():
+    """Show script management UI."""
+    scripts_list = load_scripts()
+    return render_template('scripts.html', scripts=scripts_list)
+
+# ─── Scripts API ─────────────────────────────────────────────────────────
+
+@app.route('/api/scripts', methods=['GET'])
+@require_auth
+def api_get_scripts():
+    """Get all scripts."""
+    return jsonify(load_scripts())
+
+@app.route('/api/scripts', methods=['POST'])
+@require_auth
+def api_create_script():
+    """Create a new script."""
+    data = request.get_json()
+    if not data or not data.get('name'):
+        return jsonify({'error': 'Script name is required'}), 400
+    
+    scripts = load_scripts()
+    new_script = {
+        'id': get_next_script_id(),
+        'name': data.get('name', ''),
+        'script': data.get('script', ''),
+    }
+    scripts.append(new_script)
+    save_scripts(scripts)
+    return jsonify(new_script), 201
+
+@app.route('/api/scripts/<int:script_id>', methods=['GET'])
+@require_auth
+def api_get_script(script_id):
+    """Get a single script by ID."""
+    script = get_script_by_id(script_id)
+    if not script:
+        return jsonify({'error': 'Script not found'}), 404
+    return jsonify(script)
+
+@app.route('/api/scripts/<int:script_id>', methods=['PUT'])
+@require_auth
+def api_update_script(script_id):
+    """Update an existing script."""
+    data = request.get_json()
+    scripts = load_scripts()
+    
+    for script in scripts:
+        if script.get('id') == script_id:
+            if data.get('name') is not None:
+                script['name'] = data['name']
+            if data.get('script') is not None:
+                script['script'] = data['script']
+            save_scripts(scripts)
+            return jsonify(script)
+    
+    return jsonify({'error': 'Script not found'}), 404
+
+@app.route('/api/scripts/<int:script_id>', methods=['DELETE'])
+@require_auth
+def api_delete_script(script_id):
+    """Delete a script."""
+    scripts = load_scripts()
+    initial_len = len(scripts)
+    scripts = [s for s in scripts if s.get('id') != script_id]
+    
+    if len(scripts) == initial_len:
+        return jsonify({'error': 'Script not found'}), 404
+    
+    save_scripts(scripts)
+    
+    # If deleted script was selected, clear selection
+    if current_state.get('selectedScriptId') == script_id:
+        current_state['selectedScriptId'] = None
+        current_state['text'] = ''
+        # Broadcast the cleared text to all clients
+        emit('text_update', {'text': ''}, broadcast=True)
+    
+    return jsonify({'success': True})
+
 # WebSocket event handlers
 @socketio.on('connect')
 def handle_connect():
     # Send current state to newly connected client (includes scrollSpeed + speedFactor)
-    emit('state_update', current_state)
+    # Include selected script info
+    state = dict(current_state)
+    if current_state.get('selectedScriptId'):
+        script = get_script_by_id(current_state['selectedScriptId'])
+        if script:
+            state['selectedScriptName'] = script.get('name', '')
+        else:
+            state['selectedScriptId'] = None
+            state['selectedScriptName'] = ''
+    else:
+        state['selectedScriptName'] = ''
+    emit('state_update', state)
+
+@socketio.on('select_script')
+def handle_select_script(data):
+    """Handle script selection from controller."""
+    script_id = data.get('scriptId')
+    if script_id is None:
+        # Deselect - clear text
+        current_state['selectedScriptId'] = None
+        current_state['text'] = ''
+        current_state['speedFactor'] = compute_speed_factor(
+            current_state['scrollSpeed'], '')
+        emit('text_update', {'text': ''}, broadcast=True)
+        emit('selected_script_update', {
+            'scriptId': None,
+            'scriptName': '',
+        }, broadcast=True)
+    else:
+        script = get_script_by_id(script_id)
+        if script:
+            current_state['selectedScriptId'] = script_id
+            current_state['text'] = script.get('script', '')
+            current_state['speedFactor'] = compute_speed_factor(
+                current_state['scrollSpeed'], current_state['text'])
+            emit('text_update', {'text': current_state['text']}, broadcast=True)
+            emit('speed_factor_update', {'speedFactor': current_state['speedFactor']}, broadcast=True)
+            emit('selected_script_update', {
+                'scriptId': script_id,
+                'scriptName': script.get('name', ''),
+            }, broadcast=True)
 
 @socketio.on('text_update')
 def handle_text_update(data):
