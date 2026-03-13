@@ -1,7 +1,7 @@
 import os
 from functools import wraps
 
-from flask import Flask, render_template, request
+from flask import Flask, render_template, request, redirect
 from flask_socketio import SocketIO, emit, send
 
 app = Flask(__name__)
@@ -63,7 +63,7 @@ current_state = {
 @app.route('/')
 @require_auth
 def index():
-    return render_template('controller.html')
+    return redirect("/controller")
 
 @app.route('/controller')
 @require_auth
