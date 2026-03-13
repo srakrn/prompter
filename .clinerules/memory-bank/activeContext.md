@@ -19,6 +19,13 @@ This is a new project in the planning phase. Technology stack has been decided:
 3. Real-time communication: WebSockets for instant sync
 4. Docker port: 5000
 
+## Authentication (added)
+
+HTTP basic auth added using environment variables:
+- `AUTH_USERNAME` and `AUTH_PASSWORD` - both must be set to enable auth
+- Auth is disabled when env vars are empty (default behavior)
+- Applied to all routes: `/`, `/controller`, `/display`
+
 ## Updated Design (per user request)
 
 **Controller (laptop):**

@@ -60,3 +60,6 @@
 - Chose Vanilla JS to avoid build step complexity
 - Using CSS transforms instead of canvas for flip effects (simpler, more responsive)
 - Removed eventlet async_mode due to compatibility issues with Python 3.14
+- Added HTTP basic authentication using `AUTH_USERNAME` and `AUTH_PASSWORD` environment variables
+  - Auth disabled when env vars are empty, enabled when both are set
+  - Applied to all routes (`/`, `/controller`, `/display`)

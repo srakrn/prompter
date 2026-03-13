@@ -1,9 +1,33 @@
+import os
+from functools import wraps
+
 from flask import Flask, render_template, request
 from flask_socketio import SocketIO, emit, send
 
 app = Flask(__name__)
 app.config['SECRET_KEY'] = 'remote-prompter-secret'
+
+# Auth config from environment variables
+AUTH_USERNAME = os.environ.get('AUTH_USERNAME', '')
+AUTH_PASSWORD = os.environ.get('AUTH_PASSWORD', '')
+
 socketio = SocketIO(app, cors_allowed_origins="*")
+
+
+def require_auth(f):
+    """Decorator for HTTP basic auth. If AUTH_USERNAME and AUTH_PASSWORD
+    are not set (empty), auth is disabled."""
+    @wraps(f)
+    def decorated_function(*args, **kwargs):
+        if AUTH_USERNAME and AUTH_PASSWORD:
+            auth = request.authorization
+            if not auth or auth.username != AUTH_USERNAME or auth.password != AUTH_PASSWORD:
+                return ('Unauthorized', 401, {
+                    'WWW-Authenticate': 'Basic realm="Remote Prompter"'
+                })
+        return f(*args, **kwargs)
+    return decorated_function
+
 
 # Characters of text at which scrollSpeed=10 feels "natural".
 # Shorter texts get proportionally more speed; longer texts get less.
@@ -37,14 +61,17 @@ current_state = {
 }
 
 @app.route('/')
+@require_auth
 def index():
     return render_template('controller.html')
 
 @app.route('/controller')
+@require_auth
 def controller():
     return render_template('controller.html')
 
 @app.route('/display')
+@require_auth
 def display():
     return render_template('display.html')
 
