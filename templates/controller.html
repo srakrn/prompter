@@ -5,31 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>SchimudtPROMPT</title>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.2/socket.io.min.js"></script>
+    <link rel="stylesheet" href="/static/style.css">
     <style>
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-        }
-
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-            background: #222;
-            color: #eee;
-            min-height: 100vh;
-            padding: 20px;
-        }
-
         .container {
-            max-width: 800px;
-            margin: 0 auto;
             position: relative;
-        }
-
-        h1 {
-            margin-bottom: 20px;
-            font-size: 1.5rem;
-            color: #b20000;
         }
 
         /* ── Script selection ── */
@@ -225,20 +204,6 @@
             font-weight: bold;
             font-size: 0.9rem;
         }
-
-        /* ── Connection badge ── */
-        .connection-status {
-            position: fixed;
-            top: 20px;
-            right: 20px;
-            padding: 8px 16px;
-            border-radius: 20px;
-            font-size: 14px;
-            font-weight: 500;
-        }
-
-        .connected    { background: #00ff88; color: #000; }
-        .disconnected { background: #ff4444; color: #fff; }
 
         .hint {
             font-size: 12px;
