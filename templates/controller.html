@@ -565,7 +565,7 @@
             // Because maxScroll_controller ∝ len(text), Δscroll% = fixedPixels / maxScroll ∝ 1/len(text).
             // On the display, lines_scrolled = Δ% × totalLines ≈ constant — independent of text length.
             // No text-length normalization needed here: it cancels naturally via the percentage math.
-            scrollContainer.scrollTop += (e.deltaY || e.detail || e.wheelDelta) * userSpeed / 10;
+            scrollContainer.scrollTop += (e.deltaY || e.detail || e.wheelDelta) * userSpeed / 4;
         }, { passive: false });
 
         function applyScroll(percent) {
